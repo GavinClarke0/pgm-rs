@@ -1,47 +1,63 @@
-## PGM-RS
----
+# pgm-rs
 
-A implementation of the PGM based u64 key indexes described in https://pgm.di.unipi.it/docs/cpp-reference/ in rust with zero copy serialization support. Currently only little endian architectures are supported.
+A dependency-free PGM index for sorted numeric keys. Predict a candidate range or find the first matching key. Requires Rust 1.88+.
 
-## Examples
+## Build and search
 
+```rust
+use pgm_rs::PgmIndex;
 
-#### Standard Copy Version 
-```
-// Build index from sorted list of u64
-let keys: Vec<u64> = (0..10000).step_by(7).collect();
-let pgm = PGMIndex::build(&keys, 64).unwrap();
+let keys = [2u64, 4, 4, 9, 25];
+let index = PgmIndex::builder().epsilon(2).build(&keys).unwrap();
+let reader = index.bind(&keys).unwrap();
 
-// Serialize index to bytes 
-let bytes = pgm.to_bytes().expect("serialize failed");
-
-// Deserialize index from bytes to 
-let restored = PGMIndex::from_bytes(&bytes).expect("full deserialize failed");
-
-let key = 9876;
-let (lo, hi) = restored.search(key);
-
-// Search original list for index ranges the value may be contained in. 
-let found = keys[lo..=hi].binary_search(&key).ok();
+assert_eq!(reader.find(4), Some(1));  // First match
+assert_eq!(reader.find(5), None);
+assert_eq!(reader.lower_bound(5), 3); // Insertion position
+assert!(keys[index.search(9)].contains(&9));
 ```
 
+Use `u32`, `u64`, `u128`, `f32`, or `f64`. Sort floats with `total_cmp`. Empty inputs and duplicates are supported.
 
-#### Zero Copy Version 
+`search` returns a half-open candidate range using only the index. For exact lookups, bind the original sorted keys. Binding checks the length once. Rebuild the index if the keys change.
+
+## Zero-copy archives
+
+The builder writes [PGMR v0](https://github.com/GavinClarke0/pgm-rs/blob/02a751dc5a9c547044c58a26f40144f84d17d8cd/FORMAT.md) bytes directly. Save `index.as_bytes()` and the keys separately. Both can be read from unaligned byte slices without allocating.
+
+```rust
+use pgm_rs::{ArchivedPgmIndex, PgmIndex};
+
+let keys = [3u64, 8, 8, 25].map(u64::to_le_bytes);
+let bytes = keys.as_flattened();
+let index = PgmIndex::<u64>::builder()
+    .build_from_le_bytes(bytes)
+    .unwrap();
+
+let view = ArchivedPgmIndex::<u64>::open(index.as_ref()).unwrap();
+let reader = view.bind_le_bytes(bytes).unwrap();
+assert_eq!(reader.find(8), Some(1));
 ```
-// Build index from sorted list of u64
-let keys: Vec<u64> = (0..10000).step_by(7).collect();
-let pgm = PGMIndex::build(&keys, 64).unwrap();
 
-// Serialize index to bytes 
-let bytes = pgm.to_bytes().expect("serialize failed");
+Open once and reuse the view. `open` checks the archive and optional CRC32C. Use `open_trusted` only for previously verified bytes.
 
-let archived = PGMIndex::as_archived(&bytes).expect("zero-copy deserialize failed");
-let key = 1000;
-let (lo, hi) = archived.search(key);
+`ArchivedPgmIndex::try_from(&[u8])` borrows the archive. `PgmIndex::try_from(Vec<u8>)` takes ownership without copying, while `PgmIndex::try_from(&[u8])` makes an owned copy.
 
-let key = 9876;
-let (lo, hi) = restored.search(key);
+## Tuning
 
-// Search original list for index ranges the value may be contained in. 
-let found = keys[lo..=hi].binary_search(&key).ok();
-```
+| Builder setting | Default | Effect |
+| --- | --- | --- |
+| `epsilon(n)` | `8` | Limits the range to `2n + 1` keys. Larger values usually shrink the index. |
+| `routing_epsilon(Some(n))` | `Some(4)` | Controls the routing error in segments. `None` disables routing. |
+| `mode(m)` | `Compact` | Stores slopes as `f32`, `f64` (`Balanced`), or a ratio (`Integer`). |
+| `checksum(enabled)` | `true` | Adds a four-byte CRC32C for corruption detection. |
+
+## Benchmarks
+
+Run `cargo bench --bench index` for Criterion benchmarks or `./compare/run.sh` for single-threaded Rust and C++ comparisons.
+
+[Compare 27 epsilon values](https://github.com/GavinClarke0/pgm-rs/blob/02a751dc5a9c547044c58a26f40144f84d17d8cd/compare/sweep.md) · [Single-threaded benchmarks](https://github.com/GavinClarke0/pgm-rs/blob/02a751dc5a9c547044c58a26f40144f84d17d8cd/compare/README.md)
+
+## License
+
+Licensed under MIT or Apache-2.0 at your option.

@@ -1,8 +1,11 @@
-//! A implementation of the PGM based u64 key indexes described in https://pgm.di.unipi.it/docs/cpp-reference/
-//! in rust with zero copy serialization support. Currently only little endian architectures are supported.
+#![doc = include_str!("../README.md")]
+#![deny(unsafe_code)]
+#![deny(clippy::undocumented_unsafe_blocks)]
+#![deny(missing_docs)]
 
-// serialization methods is not designed to support big endian systems.
-#[cfg(not(target_endian = "little"))]
-compile_error!("This program only supports little-endian systems.");
+mod pgm;
 
-pub mod pgm;
+pub use pgm::{
+    ArchivedPgmIndex, BoundIndex, Key, ModelMode, PgmIndex, PgmIndexBuilder, PgmIndexError,
+    Segment, Slope,
+};

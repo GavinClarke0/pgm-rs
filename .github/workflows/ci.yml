@@ -1,0 +1,37 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        rust: ["1.88.0", stable]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - run: rustup toolchain install ${{ matrix.rust }} --profile minimal --no-self-update
+      - run: cargo +${{ matrix.rust }} test --locked
+      - run: cargo +${{ matrix.rust }} check --locked --benches
+      - run: cargo +${{ matrix.rust }} package --locked
+      - name: Test CPU-specific lookup paths
+        if: matrix.rust == 'stable'
+        env:
+          RUSTFLAGS: -C target-cpu=native
+        run: cargo +stable test --release --locked
+
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy --no-self-update
+      - run: cargo +stable fmt --all -- --check
+      - run: cargo +stable fmt --manifest-path compare/Cargo.toml -- --check
+      - run: cargo +stable clippy --locked --all-targets -- -D warnings
+      - run: cargo +stable clippy --locked --manifest-path compare/Cargo.toml --all-targets -- -D warnings
+      - run: cargo +stable doc --locked --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings

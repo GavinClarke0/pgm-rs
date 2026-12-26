@@ -1,0 +1,19 @@
+[package]
+name = "pgm-compare"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[dev-dependencies]
+pgm-rs = { path = ".." }
+pgm-extra = "=1.3.0"
+learned_index_lab = "=0.4.2"
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support", "plotters"] }
+
+[[bench]]
+name = "libraries"
+harness = false
+
+[build-dependencies]
+cc = "1"
