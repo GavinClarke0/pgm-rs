@@ -51,7 +51,7 @@ fn benchmark(c: &mut Criterion, name: &str, keys: &[u64], epsilons: &[usize]) {
                     .routing_epsilon(top);
                 let index = builder.build(keys).unwrap();
                 let bytes = index.as_bytes();
-                let id = format!("{name}/{label}/eps{epsilon}/{route}");
+                let id = format!("{name}/pgm-rs-{label}/eps{epsilon}/{route}");
                 if std::env::var_os("PGM_STATS").is_some() {
                     let total: usize = queries.iter().map(|&q| index.search(q).len()).sum();
                     let mean_width = total as f64 / queries.len() as f64;
