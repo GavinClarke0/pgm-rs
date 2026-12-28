@@ -23,7 +23,7 @@ Use `u32`, `u64`, `u128`, `f32`, or `f64`. Sort floats with `total_cmp`. Empty i
 
 ## Zero-copy archives
 
-The builder writes [PGMR v0](https://github.com/GavinClarke0/pgm-rs/blob/02a751dc5a9c547044c58a26f40144f84d17d8cd/FORMAT.md) bytes directly. Save `index.as_bytes()` and the keys separately. Both can be read from unaligned byte slices without allocating.
+The builder writes [PGMR v0](https://github.com/GavinClarke0/pgm-rs/blob/main/FORMAT.md) bytes directly. Save `index.as_bytes()` and the keys separately. Both can be read from unaligned byte slices without allocating.
 
 ```rust
 use pgm_rs::{ArchivedPgmIndex, PgmIndex};
@@ -54,9 +54,9 @@ Open once and reuse the view. `open` checks the archive and optional CRC32C. Use
 
 ## Benchmarks
 
-Run `cargo bench --bench index` for Criterion benchmarks or `./compare/run.sh` for single-threaded Rust and C++ comparisons.
+[Single-threaded Criterion results](https://github.com/GavinClarke0/pgm-rs/blob/main/compare/README.md#exact-lower-bound) compare `lower_bound` latency for pgm-rs (Compact), `pgm-extra`, `learned_index_lab`, C++ PGM-index and Rust’s `slice::partition_point` on one million `u64` keys.
 
-[Compare 27 epsilon values](https://github.com/GavinClarke0/pgm-rs/blob/02a751dc5a9c547044c58a26f40144f84d17d8cd/compare/sweep.md) · [Single-threaded benchmarks](https://github.com/GavinClarke0/pgm-rs/blob/02a751dc5a9c547044c58a26f40144f84d17d8cd/compare/README.md)
+Run `cargo bench --bench index` for the [pgm-rs suite](https://github.com/GavinClarke0/pgm-rs/blob/main/benches/index.rs). On Linux, use `./compare/run.sh` for the [Rust and C++ comparison](https://github.com/GavinClarke0/pgm-rs/blob/main/compare/README.md#run-the-benchmarks) or add `--sweep` to test 27 epsilon values.
 
 ## License
 
