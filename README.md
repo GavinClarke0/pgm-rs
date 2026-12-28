@@ -60,4 +60,4 @@ Run `cargo bench --bench index` for the [pgm-rs suite](https://github.com/GavinC
 
 ## License
 
-Licensed under MIT or Apache-2.0 at your option.
+Licensed under MIT or Apache-2.0.
